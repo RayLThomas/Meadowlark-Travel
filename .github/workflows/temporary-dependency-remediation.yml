@@ -19,7 +19,7 @@ jobs:
         run: |
           npm uninstall express3-handlebars --ignore-scripts
           npm install express-handlebars --save --ignore-scripts
-          npm install nodemon@latest --save-dev --ignore-scripts
+          npm install nodemon@3.1.11 --save-dev --save-exact --ignore-scripts
           node -e "const fs=require('fs'); const p='meadowlark.js'; const s=fs.readFileSync(p,'utf8'); if(!s.includes('express3-handlebars')) throw Error('Unexpected source'); fs.writeFileSync(p,s.replace('express3-handlebars','express-handlebars'));"
           npm audit fix --package-lock-only --ignore-scripts || true
       - name: Verify install and functionality
@@ -37,11 +37,13 @@ jobs:
       - name: Report remaining vulnerabilities
         working-directory: site
         run: |
-          npm audit --audit-level=low || true
+          npm audit --audit-level=low
       - name: Save tested patch on remediation branch
         run: |
-          git diff --check
+          printf 'node_modules/\n' > .gitignore
+          git rm -r --cached --ignore-unmatch site/node_modules >/dev/null
           git config user.name "Dependency remediation"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/package.json site/package-lock.json site/meadowlark.js
+          git add .gitignore site/package.json site/package-lock.json site/meadowlark.js
+          git diff --cached --check
           if ! git diff --cached --quiet; then git commit -m "fix: remediate npm security alerts"; git push origin HEAD:security/dependency-remediation-20261223; fi
